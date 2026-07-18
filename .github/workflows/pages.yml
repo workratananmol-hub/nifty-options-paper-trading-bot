@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Verify Pages publish set has no secrets or runtime data
         run: |
@@ -46,7 +46,7 @@ jobs:
           test -f docs/index.html
 
       - name: Setup Pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
 
       - name: Build isolated Pages artifact
         run: |
@@ -57,7 +57,7 @@ jobs:
           sed -i 's#../images/nifty-paper-bot-architecture.png#images/nifty-paper-bot-architecture.png#g' _site/index.html
 
       - name: Upload isolated documentation artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: _site
 
@@ -70,4 +70,4 @@ jobs:
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
