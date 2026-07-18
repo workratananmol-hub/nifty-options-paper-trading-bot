@@ -57,7 +57,7 @@ jobs:
           sed -i 's#../images/nifty-paper-bot-architecture.png#images/nifty-paper-bot-architecture.png#g' _site/index.html
 
       - name: Upload isolated documentation artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: _site
 
