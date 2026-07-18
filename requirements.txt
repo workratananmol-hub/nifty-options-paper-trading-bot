@@ -1,4 +1,4 @@
-fastapi>=0.136.0
+fastapi>=0.139.2
 uvicorn>=0.44.0
 pandas>=2.0.0
 numpy>=1.24.0
