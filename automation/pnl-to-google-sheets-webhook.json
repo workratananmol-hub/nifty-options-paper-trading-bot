@@ -1,0 +1,93 @@
+{
+  "name": "Paper PnL to Google Sheets (INACTIVE TEMPLATE)",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "paper-pnl",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-paper-pnl",
+      "name": "Paper PnL Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [260, 300],
+      "webhookId": "REPLACE_WITH_WEBHOOK_ID"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Expect body: { event, mode, trade: {...} }\nconst body = $input.first().json;\nconst trade = body.trade || body;\nreturn [{\n  json: {\n    trade_id: trade.trade_id || '',\n    symbol: trade.symbol || '',\n    direction: trade.direction || '',\n    option_type: trade.option_type || '',\n    strike: trade.strike || '',\n    expiry: trade.expiry || '',\n    lots: trade.lots || '',\n    entry_price: trade.entry_price || '',\n    exit_price: trade.exit_price || '',\n    pnl: trade.pnl || '',\n    exit_reason: trade.exit_reason || '',\n    strategy: trade.strategy || '',\n    entry_time: trade.entry_time || '',\n    exit_time: trade.exit_time || '',\n    mode: body.mode || trade.mode || 'paper'\n  }\n}];"
+      },
+      "id": "transform-row",
+      "name": "Normalize Trade Row",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [500, 300]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "PaperTrades",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      },
+      "id": "sheets-append",
+      "name": "Append Google Sheet Row",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4,
+      "position": [760, 300],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account (configure in n8n)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"ok\": true, \"mode\": \"paper\", \"written\": true } }}",
+        "options": {}
+      },
+      "id": "respond-ok",
+      "name": "Respond OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [1020, 300]
+    }
+  ],
+  "connections": {
+    "Paper PnL Webhook": {
+      "main": [[{ "node": "Normalize Trade Row", "type": "main", "index": 0 }]]
+    },
+    "Normalize Trade Row": {
+      "main": [[{ "node": "Append Google Sheet Row", "type": "main", "index": 0 }]]
+    },
+    "Append Google Sheet Row": {
+      "main": [[{ "node": "Respond OK", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "description": "Inactive template. Accepts paper trade webhook payload and appends a Google Sheets row. No trading or order nodes. Configure placeholders before activation."
+  },
+  "pinData": {},
+  "versionId": "1"
+}

@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="PAPER ONLY NIFTY 50 options research bot. Simulated fills, read-only market data, no live broker orders." />
+  <meta name="robots" content="index,follow" />
+  <title>NIFTY Paper Options Research — PAPER ONLY</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --bg-elev: #121826;
+      --bg-card: #161e2e;
+      --border: #263247;
+      --text: #e8eef9;
+      --muted: #9aa8c0;
+      --accent: #5b9fd4;
+      --accent-2: #7dd3c0;
+      --warn: #f0b429;
+      --danger: #e85d5d;
+      --danger-bg: #3a1518;
+      --ok: #3ecf8e;
+      --radius: 14px;
+      --shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+      --max: 1080px;
+      --font: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+      --mono: ui-monospace, "Cascadia Code", "SF Mono", Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: var(--font);
+      background:
+        radial-gradient(1200px 600px at 10% -10%, rgba(91, 159, 212, 0.14), transparent 55%),
+        radial-gradient(900px 500px at 100% 0%, rgba(125, 211, 192, 0.08), transparent 50%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    img { max-width: 100%; height: auto; display: block; }
+
+    .skip {
+      position: absolute;
+      left: -999px;
+      top: 0;
+      background: var(--accent);
+      color: #041018;
+      padding: 8px 12px;
+      z-index: 100;
+    }
+    .skip:focus { left: 12px; top: 12px; }
+
+    .banner {
+      background: linear-gradient(90deg, #5c1a1a, #7a2424 40%, #5c1a1a);
+      color: #ffe4e4;
+      text-align: center;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      font-size: 0.78rem;
+      padding: 10px 16px;
+      border-bottom: 1px solid rgba(255, 180, 180, 0.25);
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(10px);
+      background: rgba(11, 15, 23, 0.86);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav {
+      max-width: var(--max);
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .brand-mark {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid;
+      place-items: center;
+      color: #061018;
+      font-size: 0.85rem;
+      font-weight: 800;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: var(--danger-bg);
+      color: #ffb4b4;
+      border: 1px solid rgba(232, 93, 93, 0.45);
+    }
+    nav ul {
+      list-style: none;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      font-size: 0.9rem;
+    }
+    nav a { color: var(--muted); }
+    nav a:hover { color: var(--text); text-decoration: none; }
+    .nav-toggle {
+      display: none;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 8px 12px;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+
+    main { max-width: var(--max); margin: 0 auto; padding: 28px 20px 64px; }
+    section { margin: 48px 0; scroll-margin-top: 88px; }
+    h1 {
+      font-size: clamp(1.8rem, 4vw, 2.6rem);
+      line-height: 1.15;
+      letter-spacing: -0.03em;
+      margin-bottom: 14px;
+    }
+    h2 {
+      font-size: 1.35rem;
+      letter-spacing: -0.02em;
+      margin-bottom: 14px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    h3 { font-size: 1.02rem; margin: 18px 0 8px; color: #d7e3f7; }
+    p { color: var(--muted); margin-bottom: 12px; }
+    .lead { font-size: 1.08rem; max-width: 62ch; }
+
+    .hero {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 28px;
+      align-items: start;
+    }
+    .hero-card {
+      background: linear-gradient(180deg, rgba(22, 30, 46, 0.95), rgba(18, 24, 38, 0.98));
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: var(--shadow);
+    }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      border: 1px solid transparent;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .btn:hover { text-decoration: none; filter: brightness(1.05); }
+    .btn-primary {
+      background: linear-gradient(135deg, #4d8fc4, #3d7aae);
+      color: #fff;
+    }
+    .btn-secondary {
+      background: transparent;
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .stat {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .stat .k {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .stat .v {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--accent-2);
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+    .card h3 { margin-top: 0; }
+    .card p:last-child { margin-bottom: 0; }
+
+    .callout {
+      border-left: 4px solid var(--warn);
+      background: rgba(240, 180, 41, 0.08);
+      border-radius: 0 12px 12px 0;
+      padding: 14px 16px;
+      color: #f6e7b2;
+      margin: 16px 0;
+    }
+    .callout strong { color: #ffe9a8; }
+    .callout-danger {
+      border-left-color: var(--danger);
+      background: rgba(232, 93, 93, 0.08);
+      color: #ffd0d0;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      font-size: 0.9rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      background: #1b2436;
+      color: #b8c6dd;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    tr:last-child td { border-bottom: none; }
+    td code, p code, li code {
+      font-family: var(--mono);
+      font-size: 0.84em;
+      background: #0d1320;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 1px 6px;
+      color: #d6e8ff;
+    }
+
+    pre {
+      background: #0a101c;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      color: #d7e5fa;
+      margin: 12px 0 16px;
+      line-height: 1.5;
+    }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .tab {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 7px 12px;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+    .tab[aria-selected="true"] {
+      color: #061018;
+      background: var(--accent-2);
+      border-color: transparent;
+      font-weight: 700;
+    }
+    .panel[hidden] { display: none; }
+
+    .arch {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+    .arch figcaption {
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin-top: 10px;
+    }
+    .arch-fallback {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      white-space: pre;
+      overflow-x: auto;
+      color: #9fbbd9;
+      line-height: 1.35;
+      background: #0a101c;
+      border-radius: 10px;
+      padding: 14px;
+      border: 1px dashed var(--border);
+    }
+
+    .doc-list {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    .doc-list a {
+      display: block;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      color: var(--text);
+      text-decoration: none;
+    }
+    .doc-list a:hover {
+      border-color: var(--accent);
+      background: #182235;
+    }
+    .doc-list span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin-top: 4px;
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 28px 20px 40px;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+    footer .inner {
+      max-width: var(--max);
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 24px;
+      justify-content: space-between;
+    }
+
+    ul.clean { margin: 8px 0 12px 1.2rem; color: var(--muted); }
+    ul.clean li { margin: 4px 0; }
+
+    @media (max-width: 860px) {
+      .hero, .grid-3, .doc-list { grid-template-columns: 1fr; }
+      .stats { grid-template-columns: 1fr 1fr; }
+      .nav-toggle { display: inline-flex; }
+      #site-nav { width: 100%; }
+      #site-nav.collapsed { display: none; }
+      nav ul { flex-direction: column; gap: 8px; }
+    }
+    @media (max-width: 520px) {
+      .stats { grid-template-columns: 1fr; }
+      table { display: block; overflow-x: auto; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="banner" role="status">PAPER ONLY — NO LIVE BROKER ORDERS — RESEARCH SIMULATION</div>
+
+  <header>
+    <div class="nav">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">NP</div>
+        <div>
+          NIFTY Paper Options
+          <div><span class="badge">PAPER ONLY</span></div>
+        </div>
+      </div>
+      <button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+      <nav id="site-nav" class="collapsed" aria-label="Primary">
+        <ul>
+          <li><a href="#overview">Overview</a></li>
+          <li><a href="#risk">Risk defaults</a></li>
+          <li><a href="#quickstart">Quickstart</a></li>
+          <li><a href="#architecture">Architecture</a></li>
+          <li><a href="#data">Data &amp; backtest</a></li>
+          <li><a href="#connectors">Connectors</a></li>
+          <li><a href="#security">Security</a></li>
+          <li><a href="#docs">Docs</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="overview" aria-labelledby="hero-title">
+      <div>
+        <p class="badge" style="margin-bottom:12px">RESEARCH DESK · SIMULATED FILLS</p>
+        <h1 id="hero-title">NIFTY 50 options research — paper execution only</h1>
+        <p class="lead">
+          A local research stack for defined-risk <strong style="color:var(--text)">long options</strong> on NIFTY 50.
+          Optional Dhan integration is <strong style="color:var(--text)">market data only</strong>.
+          The system never places, modifies, or cancels real broker orders.
+        </p>
+        <div class="callout callout-danger">
+          <strong>Not financial advice.</strong> Paper journals and backtests are research artifacts.
+          They do not imply profitability, edge, or fitness for live trading.
+          Zero trades under strict risk gates is an acceptable safe outcome.
+        </div>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="SETUP.md">Setup guide</a>
+          <a class="btn btn-secondary" href="ARCHITECTURE.md">Architecture</a>
+          <a class="btn btn-secondary" href="PUBLIC_DEPLOYMENT.md">Public deploy</a>
+        </div>
+      </div>
+      <div class="hero-card" aria-label="Key defaults">
+        <div class="stats">
+          <div class="stat">
+            <div class="k">Mode</div>
+            <div class="v">PAPER ONLY</div>
+          </div>
+          <div class="stat">
+            <div class="k">Simulated capital</div>
+            <div class="v">₹1,00,000</div>
+          </div>
+          <div class="stat">
+            <div class="k">Risk / trade</div>
+            <div class="v">1% equity</div>
+          </div>
+          <div class="stat">
+            <div class="k">Max premium</div>
+            <div class="v">8% equity</div>
+          </div>
+          <div class="stat">
+            <div class="k">Broker orders</div>
+            <div class="v" style="color:var(--danger)">None</div>
+          </div>
+          <div class="stat">
+            <div class="k">Default strategy</div>
+            <div class="v" style="font-size:1rem">regime_adaptive</div>
+          </div>
+        </div>
+        <p style="margin-top:16px;margin-bottom:0;font-size:0.9rem">
+          Hard gate: <code>TRADING_MODE=paper</code> in configuration. Any other mode fails closed at startup.
+        </p>
+      </div>
+    </section>
+
+    <section id="what" aria-labelledby="what-title">
+      <h2 id="what-title">What it does</h2>
+      <div class="grid-3">
+        <article class="card">
+          <h3>Offline fixtures</h3>
+          <p>Deterministic demos and CI without credentials. Fixture storage is isolated from the live paper journal.</p>
+        </article>
+        <article class="card">
+          <h3>Read-only market data</h3>
+          <p>Optional Dhan quotes, chains, and candles via an adapter that exposes <em>no</em> execution methods.</p>
+        </article>
+        <article class="card">
+          <h3>Audit trail</h3>
+          <p>SQLite journal plus Excel/CSV ledgers. Optional inactive n8n template for Google Sheets appends.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="risk" aria-labelledby="risk-title">
+      <h2 id="risk-title">Risk defaults (paper)</h2>
+      <p>Defined-risk long CE/PE only. No naked short selling, martingale, or overnight holds by design.</p>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr><th>Control</th><th>Default</th><th>Env</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Starting capital</td><td><strong>INR 100,000</strong> simulated</td><td><code>STARTING_CAPITAL</code></td></tr>
+            <tr><td>Risk per trade</td><td><strong>1%</strong> of current equity</td><td><code>RISK_PER_TRADE_PCT</code></td></tr>
+            <tr><td>Max premium allocation</td><td><strong>8%</strong> of current equity</td><td><code>MAX_PREMIUM_ALLOCATION_PCT</code></td></tr>
+            <tr><td>Max daily loss</td><td>1.5% of starting capital baseline</td><td><code>MAX_DAILY_LOSS_PCT</code></td></tr>
+            <tr><td>Max entries / open</td><td>2 per day / 1 open</td><td><code>MAX_ENTRIES_PER_DAY</code>, <code>MAX_OPEN_POSITIONS</code></td></tr>
+            <tr><td>Stop / target</td><td>25% / 35% of premium</td><td><code>STOP_LOSS_PCT</code>, <code>TARGET_PCT</code></td></tr>
+            <tr><td>Liquidity gates</td><td>2% max spread; min OI 5000; min vol 500</td><td><code>MAX_SPREAD_PCT</code>, …</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Full detail: <a href="RISK.md">RISK.md</a>.</p>
+    </section>
+
+    <section id="quickstart" aria-labelledby="qs-title">
+      <h2 id="qs-title">Quickstart</h2>
+      <div class="tabs" role="tablist" aria-label="Operating system">
+        <button class="tab" role="tab" id="tab-win" aria-selected="true" aria-controls="panel-win" type="button">Windows</button>
+        <button class="tab" role="tab" id="tab-unix" aria-selected="false" aria-controls="panel-unix" type="button">Unix / macOS</button>
+      </div>
+      <div class="panel" id="panel-win" role="tabpanel" aria-labelledby="tab-win">
+        <pre>git clone https://github.com/workratananmol-hub/nifty-options-paper-trading-bot.git
+cd nifty-options-paper-trading-bot
+python -m pip install -r requirements.txt
+Copy-Item .env.example .env
+# Keep TRADING_MODE=paper. Leave DHAN_* empty for fixtures.
+python -m src.cli fixture-demo
+python -m pytest -q
+python -m uvicorn src.api:app --port 8000</pre>
+      </div>
+      <div class="panel" id="panel-unix" role="tabpanel" aria-labelledby="tab-unix" hidden>
+        <pre>git clone https://github.com/workratananmol-hub/nifty-options-paper-trading-bot.git
+cd nifty-options-paper-trading-bot
+python -m pip install -r requirements.txt
+cp .env.example .env
+# Keep TRADING_MODE=paper. Leave DHAN_* empty for fixtures.
+python -m src.cli fixture-demo
+python -m pytest -q
+python -m uvicorn src.api:app --port 8000</pre>
+      </div>
+      <p>
+        <code>.env.example</code> is a template only — runtime never loads it.
+        Continuous paper loop (fixtures): <code>python -m src.cli run-engine --fixtures</code>.
+      </p>
+    </section>
+
+    <section id="architecture" aria-labelledby="arch-title">
+      <h2 id="arch-title">Architecture</h2>
+      <figure class="arch">
+        <img
+          id="arch-img"
+          src="../images/nifty-paper-bot-architecture.png"
+          alt="NIFTY paper options bot architecture: CLI/API to paper engine to market data, strategies, and journal"
+          width="960"
+          height="540"
+        />
+        <div id="arch-fallback" class="arch-fallback" hidden aria-hidden="true">CLI / FastAPI
+    |
+PaperEngine (session · strategy · risk · fills · journal)
+    |------------------|------------------|
+Market data          Strategies         SQLite + Excel/CSV
+fixtures | Dhan RO   + selector         optional n8n webhook
+(read-only)                             (no broker nodes)</div>
+        <figcaption>
+          High-level flow. See <a href="ARCHITECTURE.md">ARCHITECTURE.md</a>.
+          Image asset: <code>images/nifty-paper-bot-architecture.png</code>.
+        </figcaption>
+      </figure>
+    </section>
+
+    <section id="data" aria-labelledby="data-title">
+      <h2 id="data-title">Backtest schema &amp; P&amp;L outputs</h2>
+      <h3>Exact research CSV columns</h3>
+      <pre>timestamp, open, high, low, close, volume,
+ce_bid, ce_ask, pe_bid, pe_ask,
+ce_security_id, pe_security_id,
+ce_expiry, pe_expiry, ce_strike, pe_strike,
+ce_quote_timestamp, pe_quote_timestamp,
+quantity   # or lot_size</pre>
+      <ul class="clean">
+        <li>Spot close is never used as option premium; spreads are never fabricated.</li>
+        <li>Next-bar fills; CE and PE use distinct quote series.</li>
+        <li>Synthetic smoke never declares a winner; research needs chronological OOS/holdout evidence.</li>
+      </ul>
+      <h3>P&amp;L artifacts (local only)</h3>
+      <ul class="clean">
+        <li><code>output/logs/paper_journal.sqlite3</code> — journal</li>
+        <li><code>output/logs/pnl-ledger.xlsx</code> — Trades, Daily PnL, Summary</li>
+        <li><code>output/logs/trades.csv</code> — flat trade log</li>
+        <li><code>output/logs/fixture/</code> — isolated fixture demos</li>
+      </ul>
+      <p>More: <a href="DATA_COLLECTION.md">DATA_COLLECTION.md</a>, <a href="STRATEGY.md">STRATEGY.md</a>.</p>
+    </section>
+
+    <section id="connectors" aria-labelledby="conn-title">
+      <h2 id="conn-title">Connectors</h2>
+      <div class="grid-3">
+        <article class="card">
+          <h3>Dhan (read-only)</h3>
+          <p>
+            Set <code>DHAN_CLIENT_ID</code> and <code>DHAN_ACCESS_TOKEN</code> in private <code>.env</code>,
+            plus an active Data API subscription. Adapter has zero order methods.
+          </p>
+        </article>
+        <article class="card">
+          <h3>Local API</h3>
+          <p>
+            Status, context, trades, P&amp;L, kill switch, research backtest.
+            No order routes. Mutating endpoints: localhost or optional admin key.
+          </p>
+        </article>
+        <article class="card">
+          <h3>n8n sheets</h3>
+          <p>
+            Import inactive template
+            <code>automation/pnl-to-google-sheets-webhook.json</code>.
+            Webhook → transform → append. No broker nodes.
+          </p>
+        </article>
+      </div>
+      <p>Details: <a href="CONNECTORS.md">CONNECTORS.md</a>.</p>
+    </section>
+
+    <section id="security" aria-labelledby="sec-title">
+      <h2 id="sec-title">Security &amp; public hosting</h2>
+      <ul class="clean">
+        <li>Never commit <code>.env</code>, tokens, or real account identifiers.</li>
+        <li>GitHub Pages publishes <code>docs/</code> only — not <code>output/</code> journals.</li>
+        <li>Release gate: <code>python scripts/check_public_release_safety.py</code></li>
+        <li>No profitability claims; no live-trading instructions.</li>
+      </ul>
+      <p>
+        <a href="PUBLIC_DEPLOYMENT.md">PUBLIC_DEPLOYMENT.md</a>
+        (repository root also holds <code>SECURITY.md</code> and <code>LICENSE</code>).
+      </p>
+    </section>
+
+    <section id="roadmap" aria-labelledby="road-title">
+      <h2 id="road-title">Roadmap (research)</h2>
+      <ul class="clean">
+        <li>Richer historical option-quote datasets under the same fail-closed schema</li>
+        <li>Additional defined-risk long-premium candidates with walk-forward gates</li>
+        <li>Holiday/calendar maintenance as NSE publishes new years</li>
+        <li>Paper dashboard UX polish</li>
+      </ul>
+      <div class="callout">
+        <strong>Out of scope for this repository:</strong> broker order routers, live auto-execution,
+        and any feature that would place real orders.
+      </div>
+    </section>
+
+    <section id="docs" aria-labelledby="docs-title">
+      <h2 id="docs-title">Documentation map</h2>
+      <div class="doc-list">
+        <a href="SETUP.md">SETUP.md<span>Install, env, API commands</span></a>
+        <a href="RISK.md">RISK.md<span>Risk gates, session, costs</span></a>
+        <a href="STRATEGY.md">STRATEGY.md<span>Strategy lab &amp; evaluator</span></a>
+        <a href="RESEARCH.md">RESEARCH.md<span>Research notes &amp; limits</span></a>
+        <a href="ARCHITECTURE.md">ARCHITECTURE.md<span>System layers &amp; flow</span></a>
+        <a href="CONNECTORS.md">CONNECTORS.md<span>Dhan RO, API, n8n</span></a>
+        <a href="DATA_COLLECTION.md">DATA_COLLECTION.md<span>Fixtures, CSV schema, P&amp;L</span></a>
+        <a href="PUBLIC_DEPLOYMENT.md">PUBLIC_DEPLOYMENT.md<span>Pages &amp; public hygiene</span></a>
+        <a href="n8n-google-sheets.md">n8n-google-sheets.md<span>Inactive Sheets webhook</span></a>
+        <a href="audit/">audit/<span>Internal review history (not product docs)</span></a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="inner">
+      <div>
+        <strong style="color:var(--text)">NIFTY Paper Options Research</strong><br />
+        PAPER ONLY · MIT License · No live order capability
+      </div>
+      <div>
+        Conservative research tooling. Past paper or backtest numbers are not forecasts.
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var toggle = document.getElementById("nav-toggle");
+      var nav = document.getElementById("site-nav");
+      if (toggle && nav) {
+        toggle.addEventListener("click", function () {
+          var open = nav.classList.toggle("collapsed") === false;
+          toggle.setAttribute("aria-expanded", open ? "true" : "false");
+        });
+        nav.querySelectorAll("a").forEach(function (a) {
+          a.addEventListener("click", function () {
+            if (window.matchMedia("(max-width: 860px)").matches) {
+              nav.classList.add("collapsed");
+              toggle.setAttribute("aria-expanded", "false");
+            }
+          });
+        });
+      }
+
+      var tabWin = document.getElementById("tab-win");
+      var tabUnix = document.getElementById("tab-unix");
+      var panelWin = document.getElementById("panel-win");
+      var panelUnix = document.getElementById("panel-unix");
+      function selectTab(which) {
+        var isWin = which === "win";
+        tabWin.setAttribute("aria-selected", isWin ? "true" : "false");
+        tabUnix.setAttribute("aria-selected", isWin ? "false" : "true");
+        panelWin.hidden = !isWin;
+        panelUnix.hidden = isWin;
+      }
+      if (tabWin && tabUnix) {
+        tabWin.addEventListener("click", function () { selectTab("win"); });
+        tabUnix.addEventListener("click", function () { selectTab("unix"); });
+      }
+
+      var img = document.getElementById("arch-img");
+      var fallback = document.getElementById("arch-fallback");
+      if (img && fallback) {
+        img.addEventListener("error", function () {
+          img.hidden = true;
+          fallback.hidden = false;
+          fallback.setAttribute("aria-hidden", "false");
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

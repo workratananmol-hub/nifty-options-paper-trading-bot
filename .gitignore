@@ -1,0 +1,92 @@
+# ---------------------------------------------------------------------------
+# Secrets & credentials (keep .env.example public)
+# ---------------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+**/secrets/
+**/credentials.json
+**/service-account.json
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa
+id_ed25519
+
+# ---------------------------------------------------------------------------
+# Python
+# ---------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+.venv/
+venv/
+.envrc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+.cache/
+
+# ---------------------------------------------------------------------------
+# Runtime outputs, caches, journals, ledgers (entire tree)
+# ---------------------------------------------------------------------------
+output/
+**/output/
+
+# Local databases & generated spreadsheets
+*.sqlite3
+*.sqlite
+*.db
+*.xlsx
+*.xls
+*.xlsm
+# Keep docs free of accidental binary ignore quirks for markdown only
+!docs/**/*.md
+!docs/**/*.html
+
+# Local / user backtest inputs (not fixtures under src/)
+data/**
+!data/.gitkeep
+
+# ---------------------------------------------------------------------------
+# Audit snapshots, review dumps, editor backups
+# ---------------------------------------------------------------------------
+**/code-audit-*/
+*.orig
+*.bak
+*~
+*.swp
+*.swo
+
+# ---------------------------------------------------------------------------
+# IDE / OS / local tooling
+# ---------------------------------------------------------------------------
+.idea/
+.vscode/
+*.code-workspace
+.DS_Store
+Thumbs.db
+Desktop.ini
+.antigravity/
+.claude/settings.local.json
+.cursor/
+*.log
+
+# ---------------------------------------------------------------------------
+# Optional local packaging / notebooks
+# ---------------------------------------------------------------------------
+*.ipynb_checkpoints/
+.ipynb_checkpoints/

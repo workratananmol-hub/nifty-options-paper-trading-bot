@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Private security report
+    url: https://github.com/workratananmol-hub/nifty-options-paper-trading-bot/security/advisories/new
+    about: Do not disclose credentials or vulnerabilities in a public issue.
+  - name: Setup documentation
+    url: https://github.com/workratananmol-hub/nifty-options-paper-trading-bot/blob/main/docs/SETUP.md
+    about: Installation, paper mode, and read-only market-data setup.
